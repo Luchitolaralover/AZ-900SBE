@@ -1,0 +1,69 @@
+summaries:
+  avg_accuracy: values.mean().round(0)
+  total_questions_sum: values.sum()
+filters:
+  and:
+    - file.hasTag("practice-question")
+    - file.hasTag("az-104")
+formulas:
+  accuracy: if(total_questions && total_questions > 0, (correct_answers / total_questions * 100).round(0), 0)
+  performance_icon: if(accuracy >= 80, "🟢", if(accuracy >= 60, "🟡", "🔴"))
+  questions_remaining: if(total_questions && correct_answers, total_questions - correct_answers, total_questions)
+  days_since_attempt: if(last_attempt, (today() - date(last_attempt)).days, 999)
+  needs_review: if(days_since_attempt > 7 || accuracy < 70, "⚠️ Revisar", "✅ OK")
+properties:
+  title:
+    displayName: Tema
+  domain:
+    displayName: Dominio
+  total_questions:
+    displayName: Total Preguntas
+  correct_answers:
+    displayName: Correctas
+  formula.accuracy:
+    displayName: "% Precisión"
+  formula.performance_icon:
+    displayName: Estado
+  last_attempt:
+    displayName: Último Intento
+  formula.days_since_attempt:
+    displayName: Días desde intento
+  formula.needs_review:
+    displayName: Requiere Repaso
+views:
+  - type: table
+    name: Análisis de Preguntas
+    groupBy:
+      property: domain
+      direction: ASC
+    order:
+      - title
+      - domain
+      - total_questions
+      - correct_answers
+      - formula.accuracy
+      - formula.performance_icon
+      - last_attempt
+      - formula.needs_review
+    summaries:
+      formula.accuracy: Average
+      total_questions: Sum
+  - type: table
+    name: Requieren Repaso
+    filters:
+      or:
+        - formula.accuracy < 70
+        - formula.days_since_attempt > 7
+    order:
+      - title
+      - formula.accuracy
+      - formula.days_since_attempt
+      - domain
+  - type: cards
+    name: Por Dominio
+    order:
+      - title
+      - domain
+      - formula.accuracy
+      - formula.performance_icon
+      - total_questions

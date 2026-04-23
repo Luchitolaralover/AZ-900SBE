@@ -1,0 +1,91 @@
+filters:
+  or:
+    - file.hasTag("az-900")
+    - file.hasTag("domain-1")
+    - file.hasTag("domain-2")
+    - file.hasTag("domain-3")
+    - file.hasTag("domain-4")
+
+formulas:
+  completion_percentage: 'if(status == "completed", 100, if(status == "in-progress", 50, 0))'
+  status_icon: 'if(status == "completed", "✅", if(status == "in-progress", "🔄", "⏸️"))'
+  difficulty_badge: 'if(difficulty == "hard", "🔴 Difícil", if(difficulty == "medium", "🟡 Medio", "🟢 Fácil"))'
+  days_studying: 'if(last_review, (today() - date(last_review)).days, 0)'
+  review_status: 'if(review_count >= 3, "🏆 Dominado", if(review_count >= 2, "⭐ Avanzado", if(review_count >= 1, "📚 Estudiando", "🆕 Nuevo")))'
+
+properties:
+  title:
+    displayName: "Dominio"
+  formula.status_icon:
+    displayName: ""
+  status:
+    displayName: "Estado"
+  weight:
+    displayName: "Peso Examen"
+  formula.completion_percentage:
+    displayName: "% Completado"
+  formula.difficulty_badge:
+    displayName: "Dificultad"
+  review_count:
+    displayName: "# Repasos"
+  formula.review_status:
+    displayName: "Nivel"
+  last_review:
+    displayName: "Último Repaso"
+
+summaries:
+  avg_completion: 'values.mean().round(0)'
+  total_reviews: 'values.sum()'
+
+views:
+  - type: table
+    name: "📊 Dashboard Principal"
+    filters:
+      and:
+        - 'file.name.includes("AZ-900 -")'
+    order:
+      - title
+      - formula.status_icon
+      - weight
+      - formula.completion_percentage
+      - review_count
+      - formula.review_status
+      - last_review
+    summaries:
+      formula.completion_percentage: Average
+      review_count: Sum
+
+  - type: cards
+    name: "🎯 En Progreso"
+    filters:
+      and:
+        - 'status == "in-progress"'
+        - 'file.name.includes("AZ-900 -")'
+    order:
+      - title
+      - weight
+      - formula.difficulty_badge
+      - review_count
+      - last_review
+
+  - type: list
+    name: "⏸️ Pendientes"
+    filters:
+      and:
+        - 'status == "not-started" || !status'
+        - 'file.name.includes("AZ-900 -")'
+    order:
+      - title
+      - weight
+
+  - type: table
+    name: "✅ Completados"
+    filters:
+      and:
+        - 'status == "completed"'
+        - 'file.name.includes("AZ-900 -")'
+    order:
+      - title
+      - review_count
+      - formula.review_status
+      - last_review

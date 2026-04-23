@@ -1,0 +1,66 @@
+summaries:
+  avg_completion: values.mean().round(0)
+  total_domains: values.count()
+filters:
+  or:
+    - file.hasTag("az-104")
+formulas:
+  completion_percentage: if(status == "completed", 100, if(status == "in-progress", 50, 0))
+  status_icon: if(status == "completed", "✅", if(status == "in-progress", "🔄", if(status == "not-started", "⏸️", "❌")))
+  difficulty_icon: if(difficulty == "high", "🔴", if(difficulty == "medium", "🟡", "🟢"))
+  days_studying: if(study_start_date, (today() - date(study_start_date)).days, 0)
+  weight_numeric: if(weight, weight.replace("%", "").split("-")[0].toNumber(), 0)
+properties:
+  title:
+    displayName: Dominio
+  formula.status_icon:
+    displayName: Estado
+  status:
+    displayName: Status
+  formula.difficulty_icon:
+    displayName: Dificultad
+  weight:
+    displayName: Peso Examen
+  formula.completion_percentage:
+    displayName: "% Completado"
+  study_start_date:
+    displayName: Fecha Inicio
+  formula.days_studying:
+    displayName: Días Estudiando
+views:
+  - type: table
+    name: Progreso por Dominio
+    groupBy:
+      property: status
+      direction: ASC
+    order:
+      - title
+      - formula.status_icon
+      - status
+      - formula.difficulty_icon
+      - weight
+      - formula.completion_percentage
+      - formula.days_studying
+    summaries:
+      formula.completion_percentage: Average
+  - type: cards
+    name: Vista de Tarjetas
+    filters:
+      not:
+        - status == "completed"
+    order:
+      - title
+      - formula.status_icon
+      - weight
+      - formula.difficulty_icon
+      - formula.completion_percentage
+  - type: list
+    name: Pendientes
+    filters:
+      or:
+        - status == "not-started"
+        - status == "in-progress"
+    order:
+      - title
+      - formula.status_icon
+      - weight

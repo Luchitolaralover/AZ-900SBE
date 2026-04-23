@@ -1,0 +1,119 @@
+filters:
+  and:
+    - file.hasTag("practice-question")
+    - file.hasTag("az-900")
+
+formulas:
+  accuracy: 'if(total_questions && total_questions > 0, (correct_answers / total_questions * 100).round(0), 0)'
+  performance_icon: 'if(accuracy >= 80, "🟢 Excelente", if(accuracy >= 70, "🟡 Bien", if(accuracy >= 60, "🟠 Regular", if(accuracy > 0, "🔴 Necesita Repaso", "⚪ Sin intentar"))))'
+  questions_remaining: 'if(total_questions && correct_answers, total_questions - correct_answers, total_questions)'
+  days_since_attempt: 'if(last_attempt, (today() - date(last_attempt)).days, 999)'
+  needs_review: 'if(days_since_attempt > 7 || accuracy < 70, "⚠️ Revisar", if(accuracy >= 80, "✅ Dominas", "📚 Estudiar más"))'
+  study_priority: 'if(accuracy < 60 && accuracy > 0, "🔥 PRIORIDAD ALTA", if(accuracy < 70, "⚡ Media", if(accuracy < 80, "📝 Baja", "✅ Completado")))'
+
+properties:
+  title:
+    displayName: "Tema / Dominio"
+  domain:
+    displayName: "Dominio"
+  total_questions:
+    displayName: "Total Preguntas"
+  correct_answers:
+    displayName: "Correctas"
+  formula.accuracy:
+    displayName: "% Precisión"
+  formula.performance_icon:
+    displayName: "Rendimiento"
+  last_attempt:
+    displayName: "Último Intento"
+  formula.days_since_attempt:
+    displayName: "Días desde intento"
+  formula.needs_review:
+    displayName: "Estado"
+  formula.study_priority:
+    displayName: "Prioridad"
+
+summaries:
+  avg_accuracy: 'values.mean().round(0)'
+  total_questions_sum: 'values.sum()'
+  total_correct_sum: 'values.sum()'
+
+views:
+  - type: table
+    name: "📊 Análisis General"
+    order:
+      - title
+      - domain
+      - total_questions
+      - correct_answers
+      - formula.accuracy
+      - formula.performance_icon
+      - last_attempt
+      - formula.study_priority
+    groupBy:
+      property: domain
+      direction: ASC
+    summaries:
+      formula.accuracy: Average
+      total_questions: Sum
+      correct_answers: Sum
+
+  - type: table
+    name: "🔴 REQUIEREN REPASO (< 70%)"
+    filters:
+      and:
+        - 'formula.accuracy < 70'
+        - 'formula.accuracy > 0'
+    order:
+      - title
+      - formula.accuracy
+      - total_questions
+      - formula.days_since_attempt
+      - formula.study_priority
+    summaries:
+      formula.accuracy: Average
+
+  - type: table
+    name: "🟡 Mejorar (70-80%)"
+    filters:
+      and:
+        - 'formula.accuracy >= 70'
+        - 'formula.accuracy < 80'
+    order:
+      - title
+      - formula.accuracy
+      - total_questions
+      - last_attempt
+
+  - type: table
+    name: "🟢 Dominados (≥80%)"
+    filters:
+      and:
+        - 'formula.accuracy >= 80'
+    order:
+      - title
+      - formula.accuracy
+      - review_count
+      - last_attempt
+
+  - type: cards
+    name: "🎯 Por Dominio"
+    order:
+      - domain
+      - title
+      - formula.accuracy
+      - formula.performance_icon
+      - total_questions
+    groupBy:
+      property: domain
+      direction: ASC
+
+  - type: list
+    name: "⚪ Sin Intentar"
+    filters:
+      or:
+        - 'formula.accuracy == 0'
+        - '!last_attempt'
+    order:
+      - title
+      - domain

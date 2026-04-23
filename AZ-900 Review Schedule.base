@@ -1,0 +1,94 @@
+filters:
+  and:
+    - 'file.name.includes("AZ-900 -")'
+    - 'file.ext == "md"'
+
+formulas:
+  days_since_review: 'if(last_review, (today() - date(last_review)).days, 999)'
+  review_urgency: 'if(days_since_review > 14, "🔴 Urgente", if(days_since_review > 7, "🟡 Pronto", if(days_since_review < 999, "🟢 Reciente", "🆕 Nunca")))'
+  next_review_date: 'if(last_review && review_count == 1, date(last_review) + "1d", if(last_review && review_count == 2, date(last_review) + "3d", if(last_review && review_count == 3, date(last_review) + "7d", if(last_review && review_count >= 4, date(last_review) + "14d", ""))))'
+  days_until_review: 'if(next_review_date, (next_review_date - today()).days, 0)'
+  is_overdue: 'if(days_until_review < 0 && last_review, "⚠️ VENCIDO", "")'
+  mastery_level: 'if(review_count >= 5, "🏆 Maestro", if(review_count >= 3, "⭐ Avanzado", if(review_count >= 1, "📚 Aprendiendo", "🆕 Nuevo")))'
+  study_recommendation: 'if(is_overdue != "", "REPASAR HOY", if(days_until_review <= 1 && last_review, "Repasar mañana", if(days_until_review <= 3, "Repasar pronto", "OK")))'
+
+properties:
+  title:
+    displayName: "Dominio"
+  formula.review_urgency:
+    displayName: "Urgencia"
+  last_review:
+    displayName: "Último Repaso"
+  formula.days_since_review:
+    displayName: "Días sin revisar"
+  review_count:
+    displayName: "# Repasos"
+  formula.next_review_date:
+    displayName: "Próximo Repaso"
+  formula.days_until_review:
+    displayName: "Días restantes"
+  formula.is_overdue:
+    displayName: "Vencido"
+  formula.mastery_level:
+    displayName: "Nivel Dominio"
+  formula.study_recommendation:
+    displayName: "Recomendación"
+
+summaries:
+  avg_days_since_review: 'values.mean().round(0)'
+  total_overdue: 'values.count()'
+
+views:
+  - type: table
+    name: "🗓️ Calendario de Repaso"
+    order:
+      - title
+      - formula.review_urgency
+      - last_review
+      - formula.next_review_date
+      - formula.days_until_review
+      - formula.is_overdue
+      - review_count
+      - formula.mastery_level
+    groupBy:
+      property: formula.review_urgency
+      direction: DESC
+
+  - type: table
+    name: "⚠️ REQUIEREN REPASO HOY"
+    filters:
+      or:
+        - 'formula.days_since_review > 14'
+        - 'formula.days_until_review < 0'
+        - 'formula.study_recommendation == "REPASAR HOY"'
+    order:
+      - title
+      - formula.days_since_review
+      - formula.next_review_date
+      - formula.study_recommendation
+    summaries:
+      formula.days_since_review: Average
+
+  - type: list
+    name: "🆕 Nunca Repasados"
+    filters:
+      or:
+        - '!review_count'
+        - 'review_count == 0'
+        - '!last_review'
+    order:
+      - title
+
+  - type: table
+    name: "📈 Progreso por Nivel"
+    order:
+      - title
+      - formula.mastery_level
+      - review_count
+      - last_review
+      - formula.next_review_date
+    groupBy:
+      property: formula.mastery_level
+      direction: DESC
+    summaries:
+      review_count: Average
